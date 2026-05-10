@@ -1,9 +1,14 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { getSupabase } from "../../lib/supabase";
+import { desc, eq } from "drizzle-orm";
+import { getDb } from "../../lib/db";
+import { stocks } from "../../lib/db/schema";
 import { addStockSchema } from "../../lib/schemas";
 import { getQuote } from "../../lib/twelve-data";
+import { requireAuth } from "../../lib/auth";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!requireAuth(req, res)) return;
+
   try {
     if (req.method === "GET") {
       return await listStocks(res);
@@ -13,21 +18,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     return res.status(405).json({ error: "Method not allowed" });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
+    const message =
+      err instanceof Error ? err.message : "Internal server error";
     return res.status(500).json({ error: message });
   }
 }
 
 async function listStocks(res: VercelResponse) {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from("stocks")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    return res.status(500).json({ error: error.message });
-  }
+  const db = getDb();
+  const data = await db.select().from(stocks).orderBy(desc(stocks.createdAt));
   return res.status(200).json({ stocks: data });
 }
 
@@ -38,16 +37,18 @@ async function addStock(req: VercelRequest, res: VercelResponse) {
   }
 
   const { symbol } = parsed.data;
-  const supabase = getSupabase();
+  const db = getDb();
 
-  const { data: existing } = await supabase
-    .from("stocks")
-    .select("id")
-    .eq("symbol", symbol)
-    .single();
+  const existing = await db
+    .select({ id: stocks.id })
+    .from(stocks)
+    .where(eq(stocks.symbol, symbol))
+    .limit(1);
 
-  if (existing) {
-    return res.status(409).json({ error: `${symbol} is already in your portfolio` });
+  if (existing.length) {
+    return res
+      .status(409)
+      .json({ error: `${symbol} is already in your portfolio` });
   }
 
   let name: string | null = null;
@@ -55,18 +56,15 @@ async function addStock(req: VercelRequest, res: VercelResponse) {
     const quote = await getQuote(symbol);
     name = quote.name;
   } catch {
-    // Symbol validation via Twelve Data — if it fails, symbol is likely invalid
-    return res.status(400).json({ error: `Invalid or unsupported symbol: ${symbol}` });
+    return res
+      .status(400)
+      .json({ error: `Invalid or unsupported symbol: ${symbol}` });
   }
 
-  const { data, error } = await supabase
-    .from("stocks")
-    .insert({ symbol, name })
-    .select()
-    .single();
+  const [stock] = await db
+    .insert(stocks)
+    .values({ symbol, name })
+    .returning();
 
-  if (error) {
-    return res.status(500).json({ error: error.message });
-  }
-  return res.status(201).json({ stock: data });
+  return res.status(201).json({ stock });
 }

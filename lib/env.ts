@@ -2,8 +2,7 @@ import { z } from "zod";
 
 const envSchema = z.object({
   TWELVE_DATA_API_KEY: z.string().min(1),
-  SUPABASE_URL: z.string().url(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  DATABASE_URL: z.string().url(),
   RESEND_API_KEY: z.string().min(1),
   CRON_SECRET: z.string().min(1),
   ALERT_EMAIL: z.string().email(),

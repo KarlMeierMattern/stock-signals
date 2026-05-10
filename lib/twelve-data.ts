@@ -33,13 +33,12 @@ async function fetchTwelveData<T>(path: string, params: Record<string, string>):
     throw new Error(`Twelve Data API error: ${res.status} ${res.statusText}`);
   }
 
-  const data = await res.json();
+  const data = (await res.json()) as T & Partial<TwelveDataError>;
   if (data.status === "error") {
-    const err = data as TwelveDataError;
-    throw new Error(`Twelve Data API error: ${err.message}`);
+    throw new Error(`Twelve Data API error: ${data.message}`);
   }
 
-  return data as T;
+  return data;
 }
 
 export async function getQuote(symbol: string) {

@@ -6,10 +6,13 @@
     "dev": "vercel dev",
     "test": "jest",
     "test:watch": "jest --watch",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2",
+    "@neondatabase/serverless": "^1.1.0",
+    "drizzle-orm": "^0.45.2",
     "resend": "^4",
     "zod": "^3"
   },
@@ -17,6 +20,8 @@
     "@types/jest": "^29",
     "@types/node": "^22",
     "@vercel/node": "^5",
+    "dotenv": "^17.4.2",
+    "drizzle-kit": "^0.31.10",
     "jest": "^29",
     "ts-jest": "^29",
     "typescript": "^5",

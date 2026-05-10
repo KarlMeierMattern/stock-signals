@@ -1,7 +1,8 @@
-import { getSupabase } from "./supabase";
+import { eq } from "drizzle-orm";
+import { getDb } from "./db";
+import { stocks as stocksTable, alerts as alertsTable } from "./db/schema";
 import { getStockData, delay } from "./twelve-data";
 import { sendSignalEmail } from "./email";
-import type { Stock } from "./schemas";
 
 export type CheckResult = {
   symbol: string;
@@ -13,15 +14,10 @@ export type CheckResult = {
 };
 
 export async function checkAllStocks(): Promise<CheckResult[]> {
-  const supabase = getSupabase();
+  const db = getDb();
 
-  const { data: stocks, error } = await supabase
-    .from("stocks")
-    .select("*")
-    .returns<Stock[]>();
-
-  if (error) throw new Error(`Failed to fetch stocks: ${error.message}`);
-  if (!stocks?.length) return [];
+  const stocks = await db.select().from(stocksTable);
+  if (!stocks.length) return [];
 
   const results: CheckResult[] = [];
 
@@ -45,18 +41,18 @@ export async function checkAllStocks(): Promise<CheckResult[]> {
           percentBelow,
         });
 
-        await supabase.from("alerts").insert({
-          stock_id: stock.id,
+        await db.insert(alertsTable).values({
+          stockId: stock.id,
           symbol: stock.symbol,
-          price: data.price,
-          sma_200: data.sma200,
+          price: data.price.toString(),
+          sma200: data.sma200.toString(),
         });
       }
 
-      await supabase
-        .from("stocks")
-        .update({ last_sma_status: status, name: data.name || stock.name })
-        .eq("id", stock.id);
+      await db
+        .update(stocksTable)
+        .set({ lastSmaStatus: status, name: data.name || stock.name })
+        .where(eq(stocksTable.id, stock.id));
 
       results.push({
         symbol: stock.symbol,
