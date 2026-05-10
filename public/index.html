@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stock Signals API</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        max-width: 480px;
+        margin: 80px auto;
+        padding: 0 24px;
+        color: #374151;
+        line-height: 1.5;
+      }
+      h1 { font-size: 20px; margin: 0 0 8px; }
+      p { margin: 0 0 12px; color: #6b7280; }
+      code {
+        background: #f3f4f6;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Stock Signals</h1>
+    <p>Backend API. Emails buy signals when a portfolio stock drops below its 200-day SMA.</p>
+    <p>Endpoints under <code>/api/*</code>. All routes require <code>Authorization: Bearer &lt;CRON_SECRET&gt;</code>.</p>
+  </body>
+</html>
